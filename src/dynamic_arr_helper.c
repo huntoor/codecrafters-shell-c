@@ -26,7 +26,7 @@ int increaseSizeofDarrString(char ***arr, size_t arrLastIndex, size_t *capacity)
 	{
 		perror("Error Allocating Memory in sanetizeUserInput\n");
 
-		for (int i = 0; i < arrLastIndex; i++) {
+		for (size_t i = 0; i < arrLastIndex; i++) {
 			free((*arr)[i]);
 		}
 	
@@ -69,7 +69,7 @@ int addStringToDarr(char ***dstArr, char **srcArr, size_t *arrLastIndex, size_t 
 	(*dstArr)[*arrLastIndex] = malloc(srcLen + 1);
 	if ((*dstArr)[*arrLastIndex] == NULL)
 	{
-		for (int i = 0; i < *arrLastIndex; i++) {
+		for (size_t i = 0; i < *arrLastIndex; i++) {
 			free((*dstArr)[i]);
 		}
 		
@@ -80,6 +80,7 @@ int addStringToDarr(char ***dstArr, char **srcArr, size_t *arrLastIndex, size_t 
 	}
 	strcpy((*dstArr)[*arrLastIndex], *srcArr);
 	*arrLastIndex += 1;
+	(*dstArr)[*arrLastIndex] = NULL;
 
 	return 1;
 }

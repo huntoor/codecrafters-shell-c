@@ -113,6 +113,11 @@ char *getBinPath(const char *binName, bool isBinExec)
 void executeBin2(const char* inputCmdPath, char *const *userInputArgs)
 {
 	pid_t pid = fork();
+	if (pid == -1)
+	{
+		perror("Fork Error");
+		return;
+	}
 
 	if (pid == 0)
 	{
@@ -120,6 +125,259 @@ void executeBin2(const char* inputCmdPath, char *const *userInputArgs)
 	} else {
 		waitpid(pid, NULL, 0);
 	}
+}
+void executeBinRedirectOut(const char* inputCmdPath, 
+		char *const *userInputArgs, 
+		bool isRedirectOut, 
+		FILE *fPtrOut)
+{
+	int linkOut[2];
+	if (pipe(linkOut) == -1)
+	{
+		perror("STDOUT Pipe Error");
+
+		return;
+	}
+
+	pid_t pid = fork();
+	if (pid == -1)
+	{
+		close(linkOut[0]);
+		close(linkOut[1]);
+		perror("Fork Error");
+
+		return;
+	}
+
+	if (pid == 0)
+	{
+		if (isRedirectOut)
+		{
+			close(linkOut[0]);
+			if (dup2(linkOut[1], STDOUT_FILENO) == -1)
+			{
+				perror("Error dub2 STDOUT");
+
+				_exit(127);
+			}
+			close(linkOut[1]);
+		} else {
+			close(linkOut[0]);
+			close(linkOut[1]);
+		}
+		
+		execv(inputCmdPath, userInputArgs);
+		perror("execv redirect error");
+
+		_exit(127);
+
+	} else {
+		close(linkOut[1]);
+
+		char buff[4096];
+		ssize_t bytesRead;
+
+		if (isRedirectOut)
+		{
+			while ((bytesRead = read(linkOut[0], buff, sizeof(buff))) > 0) {
+				fwrite(buff, 1, bytesRead, fPtrOut);
+			}
+
+			if (bytesRead == -1)
+			{
+				perror("Error read from STDOUT pipe");
+			}
+		}	
+
+		close(linkOut[0]);
+
+		waitpid(pid, NULL, 0);
+	}
+	return;
+
+}
+
+void executeBinRedirectErr(const char* inputCmdPath, 
+		char *const *userInputArgs, 
+		bool isRedirectErr, 
+		FILE *fPtrErr)
+{
+	int linkErr[2];
+	if (pipe(linkErr) == -1)
+	{
+		perror("STDERR Pipe Error");
+
+		return;
+	}
+
+	pid_t pid = fork();
+	if (pid == -1)
+	{
+		close(linkErr[0]);
+		close(linkErr[1]);
+		perror("Fork Error");
+
+		return;
+	}
+
+	if (pid == 0)
+	{
+		if (isRedirectErr)
+		{
+			close(linkErr[0]);
+			if (dup2(linkErr[1], STDERR_FILENO) == -1)
+			{
+				perror("Error dub2 STDERR");
+
+				_exit(127);
+			}
+			close(linkErr[1]);
+
+		} else {
+			close(linkErr[0]);
+			close(linkErr[1]);
+		}
+		
+		execv(inputCmdPath, userInputArgs);
+		perror("execv redirect error");
+
+		_exit(127);
+
+	} else {
+		close(linkErr[1]);
+
+		char buff[4096];
+		ssize_t bytesRead;
+
+		if (isRedirectErr)
+		{
+			while ((bytesRead = read(linkErr[0], buff, sizeof(buff))) > 0) {
+				fwrite(buff, 1, bytesRead, fPtrErr);
+			}
+			if (bytesRead == -1)
+			{
+				perror("Error read from STDERR pipe");
+			}
+		}	
+
+		close(linkErr[0]);
+
+		waitpid(pid, NULL, 0);
+	}
+	return;
+}
+
+void executeBinRedirect(const char* inputCmdPath, 
+		char *const *userInputArgs, 
+		bool isRedirectOut, 
+		FILE *fPtrOut, 
+		bool isRedirectErr, 
+		FILE *fPtrErr)
+{
+	int linkOut[2];
+	if (pipe(linkOut) == -1)
+	{
+		perror("STDOUT Pipe Error");
+
+		return;
+	}
+
+	int linkErr[2];
+	if (pipe(linkErr) == -1)
+	{
+		close(linkOut[0]);
+		close(linkOut[1]);
+		perror("STDERR Pipe Error");
+
+		return;
+	}
+
+	pid_t pid = fork();
+	if (pid == -1)
+	{
+		close(linkOut[0]);
+		close(linkOut[1]);
+		close(linkErr[0]);
+		close(linkErr[1]);
+		perror("Fork Error");
+
+		return;
+	}
+
+	if (pid == 0)
+	{
+		if (isRedirectOut)
+		{
+			close(linkOut[0]);
+			if (dup2(linkOut[1], STDOUT_FILENO) == -1)
+			{
+				perror("Error dub2 STDOUT");
+
+				_exit(127);
+			}
+			close(linkOut[1]);
+		} else {
+			close(linkOut[0]);
+			close(linkOut[1]);
+		}
+
+		if (isRedirectErr)
+		{
+			close(linkErr[0]);
+			if (dup2(linkErr[1], STDERR_FILENO) == -1)
+			{
+				perror("Error dub2 STDERR");
+
+				_exit(127);
+			}
+			close(linkErr[1]);
+
+		} else {
+			close(linkErr[0]);
+			close(linkErr[1]);
+		}
+		
+		execv(inputCmdPath, userInputArgs);
+		perror("execv redirect error");
+
+		_exit(127);
+
+	} else {
+		close(linkOut[1]);
+		close(linkErr[1]);
+
+		char buff[4096];
+		ssize_t bytesRead;
+
+		if (isRedirectOut)
+		{
+			while ((bytesRead = read(linkOut[0], buff, sizeof(buff))) > 0) {
+				fwrite(buff, 1, bytesRead, fPtrOut);
+			}
+
+			if (bytesRead == -1)
+			{
+				perror("Error read from STDOUT pipe");
+			}
+		}	
+
+		if (isRedirectErr)
+		{
+			while ((bytesRead = read(linkErr[0], buff, sizeof(buff))) > 0) {
+				fwrite(buff, 1, bytesRead, fPtrErr);
+			}
+			if (bytesRead == -1)
+			{
+				perror("Error read from STDERR pipe");
+			}
+		}	
+
+		close(linkOut[0]);
+		close(linkErr[0]);
+
+		waitpid(pid, NULL, 0);
+	}
+	return;
 }
 
 void executeBin(const char* inputCmdPath, const char *userInput)

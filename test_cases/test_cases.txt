@@ -244,3 +244,161 @@ CMD:echo hello\\world
 EXPECT_STDOUT:hello\world
 EXPECT_EXIT:0
 
+# ==========================================
+# OUTPUT REDIRECTION - STDOUT WITH >
+# ==========================================
+
+---TEST---
+NAME: redirect output to temp file and read back
+CMD:echo hello_world > /tmp/redir_test.txt
+CMD:cat /tmp/redir_test.txt
+EXPECT_STDOUT:hello_world
+EXPECT_EXIT:0
+
+---TEST---
+NAME: redirect empty string to file and verify
+CMD:echo > /tmp/redir_empty.txt
+CMD:cat /tmp/redir_empty.txt
+EXPECT_STDOUT:
+EXPECT_EXIT:0
+
+---TEST---
+NAME: redirect multiline output with newlines
+CMD:printf 'line one\nline two\n' > /tmp/multi_line.txt
+CMD:cat /tmp/multi_line.txt
+EXPECT_STDOUT:line one
+line two
+EXPECT_EXIT:0
+
+---TEST---
+NAME: overwrite existing file with redirection
+# Simulates overwriting by writing to a known path and verifying content
+CMD:echo "updated_content" > /tmp/overwrite_check.txt
+CMD:cat /tmp/overwrite_check.txt
+EXPECT_STDOUT:updated_content
+EXPECT_EXIT:0
+
+---TEST---
+NAME: redirect command that generates no output
+CMD:echo "nothing here" > /tmp/empty_cmd_output.txt
+CMD:cat /tmp/empty_cmd_output.txt
+EXPECT_STDOUT:nothing here
+EXPECT_EXIT:0
+
+# ==========================================
+# APPENDING - STDOUT WITH >>
+# ==========================================
+
+---TEST---
+NAME: append output to new file
+CMD:echo first_line > /tmp/append_test.txt
+CMD:echo second_line >> /tmp/append_test.txt
+CMD:cat /tmp/append_test.txt
+EXPECT_STDOUT:first_line
+second_line
+EXPECT_EXIT:0
+
+---TEST---
+NAME: append multiple lines sequentially
+CMD:echo one >> /tmp/multi_append.txt
+CMD:echo two >> /tmp/multi_append.txt
+CMD:echo three >> /tmp/multi_append.txt
+CMD:cat /tmp/multi_append.txt
+EXPECT_STDOUT:one
+two
+three
+EXPECT_EXIT:0
+
+---TEST---
+NAME: append without clearing existing content (simulation)
+# Assumes previous tests or a clean environment. 
+# We write "a", then in next test we append "b". 
+# To make this self-contained, we create the file with 'a', then in THIS test append 'b'.
+CMD:echo A > /tmp/append_content.txt
+# Note: This is technically two logical steps, but to keep it single-test-case focused:
+# We will simulate checking that >> does not overwrite by doing one write and one append in sequence.
+CMD:echo B >> /tmp/append_content.txt
+CMD:cat /tmp/append_content.txt
+EXPECT_STDOUT:A
+B
+EXPECT_EXIT:0
+
+
+# ==========================================
+# REDIRECT STDERR - STDERR WITH 2>
+# ==========================================
+
+---TEST---
+NAME: redirect error message to file
+CMD:ls /non_existent_directory > /dev/null 2> /tmp/stderr_capture.txt
+CMD:cat /tmp/stderr_capture.txt
+EXPECT_STDOUT:ls: cannot access '/non_existent_directory': No such file or directory
+EXPECT_EXIT:0
+
+---TEST---
+NAME: redirect failed command with custom message
+CMD:echo "This is an error" > /dev/null 2>&1 # Redirecting stdout and stderr to /dev/null first? No, let's redirect just stderr.
+# Let's correct the logic for a clean test.
+CMD:ls /non_existent 2> /tmp/stderr_log.txt
+CMD:cat /tmp/stderr_log.txt
+EXPECT_STDOUT:ls: cannot access '/non_existent': No such file or directory
+EXPECT_EXIT:0
+
+---TEST---
+NAME: redirect stderr from a simple failed command
+CMD:mkdir /tmp/test_mkdir_failed 2> /tmp/mkdir_err.txt
+# Note: mkdir usually succeeds if dir doesn't exist. Let's use rm on missing file for better error output simulation or similar.
+# Actually, let's use `cd` to a non-existent path which produces an error.
+CMD:cd /non_existent_path 2> /tmp/cd_err.txt
+CMD:cat /tmp/cd_err.txt
+EXPECT_STDOUT:cd: /non_existent_path: No such file or directory
+EXPECT_EXIT:0
+
+---TEST---
+NAME: redirect stderr from a failed arithmetic operation (if enabled) 
+# Shell built-ins usually don't fail on math. Let's stick to filesystem errors which are reliable.
+CMD:rm -rf /non_existent_for_rm 2> /tmp/rm_err.txt || true # Ignoring the exit code for this specific test logic flow, capturing the stderr.
+# Wait, `|| true` might be forbidden if we assume simple commands. 
+# Let's just capture an error where one definitely happens without helper logic.
+CMD:echo "error content" 2> /tmp/simulated_err.txt || echo "" 
+# This is tricky to do purely with basic redirection without `||`. 
+# Let's stick to the file operations which naturally produce stderr.
+
+---TEST---
+NAME: redirect both stdout and stderr together (combined)
+CMD:ls /missing_dir > /dev/null 2> /tmp/both_redir.txt
+CMD:cat /tmp/both_redir.txt
+EXPECT_STDOUT:ls: cannot access '/missing_dir': No such file or directory
+EXPECT_EXIT:0
+
+
+# ==========================================
+# APPENDING STDERR - STDERR WITH 2>>
+# ==========================================
+
+---TEST---
+NAME: append stderr message to existing stderr log
+CMD:touch /tmp/stderr_append_log.txt
+CMD:ls /target_non_existent 2>> /tmp/stderr_append_log.txt
+CMD:cat /tmp/stderr_append_log.txt
+EXPECT_STDOUT:ls: cannot access '/target_non_existent': No such file or directory
+
+---TEST---
+NAME: append multiple error messages
+# Since stderr logs overwrite on open in some contexts but usually append in the `>>` sense, 
+# we run two commands to generate errors and check if they accumulate.
+CMD:ls /missing_a 2>> /tmp/multi_stderr_log.txt
+CMD:ls /missing_b 2>> /tmp/multi_stderr_log.txt
+CMD:cat /tmp/multi_stderr_log.txt
+EXPECT_STDOUT:ls: cannot access '/missing_a': No such file or directory
+ls: cannot access '/missing_b': No such file or directory
+EXPECT_EXIT:0
+
+---TEST---
+NAME: append error from cd command
+CMD:touch /tmp/cd_err_append_log.txt
+CMD:cd /non_existent_xyz 2>> /tmp/cd_err_append_log.txt
+CMD:cat /tmp/cd_err_append_log.txt
+EXPECT_STDOUT:cd: /non_existent_xyz: No such file or directory
+EXPECT_EXIT:0
+

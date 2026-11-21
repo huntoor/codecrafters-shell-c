@@ -23,6 +23,7 @@ int builtInCmdLen = (sizeof(builtInCmds) / sizeof(builtInCmds[0])) - 1;
 typedef struct {
 	char **args;
 	char *outFile;
+	char *outErrFile;
 	bool isRedirectOut;
 	bool isRedirectErr;
 	bool isAppend;
@@ -32,6 +33,9 @@ typedef struct {
 void getCmd(char input[], char inputCmd[]);
 bool isBuiltInCmd(char inputCmd[]);
 char *getCWD();
+//FILE *openFileWrite(const char *outFile);
+//FILE *openFileAppend(const char *outFile);
+FILE *openFile(const char *outFile, bool isAppend);
 
 char **userInputTokenizer(char *userInput);
 s_command *userInputParser(char **userInputTokens);
@@ -76,7 +80,6 @@ int main(int argc, char *argv[]) {
 			free(userInput);
 			continue;
 		}
-//		inputCmd = tokenizedInput[0];
 
 		s_command *command = userInputParser(tokenizedInput);
 		inputCmd = command->args[0];
@@ -102,10 +105,6 @@ void executeCommand(char *inputCmd, s_command *command, bool *isExitShell)
 			{
 				if (command->args[1] == NULL)
 				{
-				//	free(tokenizedInput[0]);
-				//	free(tokenizedInput);
-				//	free(userInput);
-				//	continue;
 					return;
 				}
 				char *binaryName = command->args[1];
@@ -114,14 +113,53 @@ void executeCommand(char *inputCmd, s_command *command, bool *isExitShell)
 
 				if (isBuiltInCmd(binaryName))
 				{
-					printf("%s is a shell builtin\n", binaryName);
+					if (command->isRedirectOut)
+					{
+						FILE *fPtr = openFile(command->outFile, command->isAppend); 
+
+						if (fPtr)
+						{
+							fprintf(fPtr, "%s is a shell builtin\n", binaryName);
+
+							fclose(fPtr);
+						}
+
+					} else 
+					{
+						printf("%s is a shell builtin\n", binaryName);
+					}
 				} else {	
 					if (binaryLoc == NULL)
 					{
-						fprintf(stderr, "%s: not found\n", binaryName);
-					} else if (strcmp(binaryLoc, "") != 0)
+						if (command->isRedirectErr)
+						{
+							FILE *fPtr = openFile(command->outErrFile, command->isAppend); 
+							if (fPtr)
+							{
+								fprintf(fPtr, "%s: not found\n", binaryName);
+
+								fclose(fPtr);
+							}
+
+						} else {
+							fprintf(stderr, "%s: not found\n", binaryName);
+						}
+					} else
 					{
-						printf("%s is %s\n", binaryName, binaryLoc);
+						if (command->isRedirectOut)
+						{
+							FILE *fPtr = openFile(command->outFile, command->isAppend); 
+							if (fPtr)
+							{
+								fprintf(fPtr, "%s is a shell builtin\n", binaryName);
+
+								fclose(fPtr);
+							}
+
+						} else 
+						{
+							printf("%s is %s\n", binaryName, binaryLoc);
+						}
 					}
 				}
 				free(binaryLoc);
@@ -130,25 +168,70 @@ void executeCommand(char *inputCmd, s_command *command, bool *isExitShell)
 				*isExitShell = true;
 			} else if (!strncmp(inputCmd, "echo", strlen("echo"))) 
 			{
-				for (int i = 1; command->args[i]; i++)
+				if (command->isRedirectOut)
 				{
-					if (i > 1)
+					FILE *fPtr = openFile(command->outFile, command->isAppend); 
+					
+					printf("%i", command->isAppend);
+					if (fPtr)
 					{
-						printf(" ");
+						for (int i = 1; command->args[i]; i++)
+						{
+							if (i > 1)
+							{
+								fprintf(fPtr, " ");
+							}
+							fprintf(fPtr, "%s", command->args[i]);
+						}
+						fprintf(fPtr, "\n");
+
+						fflush(fPtr);
+						fclose(fPtr);
 					}
-					printf("%s", command->args[i]);
+
+				} else {
+					for (int i = 1; command->args[i]; i++)
+					{
+						if (i > 1)
+						{
+							printf(" ");
+						}
+						printf("%s", command->args[i]);
+					}
+					printf("\n");
 				}
-				printf("\n");
 			} else if (strncmp(inputCmd, "pwd", strlen("pwd")) == 0)
 			{
 				char *cwd = getcwd(NULL, 0);
 
 				if (cwd != NULL)
 				{
-					printf("%s\n", cwd);
+					if (command->isRedirectOut)
+					{
+						FILE *fPtr = openFile(command->outFile, command->isAppend); 
+						if (fPtr)
+						{
+							fprintf(fPtr, "%s\n", cwd);
+
+							fclose(fPtr);
+						}
+					} else {
+						printf("%s\n", cwd);
+					}
 					free(cwd);
 				} else {
-					perror("Error getting current working Dir");
+					if (command->isRedirectErr)
+					{
+						FILE *fPtr = openFile(command->outErrFile, command->isAppend); 
+						if (fPtr) {
+							fprintf(fPtr, "Error getting current working Dir");
+
+							fclose(fPtr);
+						}
+
+					} else {
+							perror("Error getting current working Dir");
+					}
 				}
 
 			} else if (strncmp(inputCmd, "cd", strlen("cd")) == 0)
@@ -158,12 +241,36 @@ void executeCommand(char *inputCmd, s_command *command, bool *isExitShell)
 					char *homePath = getenv("HOME");
 					if (chdir(homePath) != 0)
 					{
-						fprintf(stderr, "cd: %s: No such file or directory\n", homePath);
+						if (command->isRedirectErr)
+						{
+							FILE *fPtr = openFile(command->outErrFile, command->isAppend); 
+							if (fPtr)
+							{
+								fprintf(fPtr, "cd: %s: No such file or directory\n", homePath);
+
+								fclose(fPtr);
+							}
+
+						} else {
+							fprintf(stderr, "cd: %s: No such file or directory\n", homePath);
+						}
 					}
 				} else {
 					if (chdir(command->args[1]) != 0)
 					{	
-						fprintf(stderr, "cd: %s: No such file or directory\n", command->args[1]);
+						if (command->isRedirectErr)
+						{
+							FILE *fPtr = openFile(command->outErrFile, command->isAppend); 
+							if (fPtr)
+							{
+								fprintf(fPtr, "cd: %s: No such file or directory\n", command->args[1]);
+
+								fclose(fPtr);
+							}
+
+						} else {
+							fprintf(stderr, "cd: %s: No such file or directory\n", command->args[1]);
+						}
 					}
 				}
 			}
@@ -173,14 +280,60 @@ void executeCommand(char *inputCmd, s_command *command, bool *isExitShell)
 
 			if (binPathLoc != NULL)
 			{
-				executeBin2(binPathLoc, command->args);
+				if (command->isRedirectOut && command->isRedirectErr)
+				{
+					FILE *fPtrOut = openFile(command->outFile, command->isAppend); 
+					FILE *fPtrErr = openFile(command->outErrFile, command->isAppend); 
+
+					if (fPtrErr && fPtrOut)
+					{
+						executeBinRedirect(binPathLoc, command->args, command->isRedirectOut, fPtrOut, command->isRedirectErr, fPtrErr);
+
+						fclose(fPtrOut);
+						fclose(fPtrErr);
+					}
+				} else if (command->isRedirectOut)
+				{
+					FILE *fPtrOut = openFile(command->outFile, command->isAppend); 
+					if (fPtrOut)
+					{
+						executeBinRedirectOut(binPathLoc, command->args, command->isRedirectOut, fPtrOut);
+
+						fclose(fPtrOut);
+					}
+
+				} else if (command->isRedirectErr)
+				{
+					FILE *fPtrErr = openFile(command->outErrFile, command->isAppend); 
+					if (fPtrErr)
+					{
+						executeBinRedirectErr(binPathLoc, command->args, command->isRedirectErr, fPtrErr);
+
+						fclose(fPtrErr);
+					}
+				} else {
+					executeBin2(binPathLoc, command->args);
+				}
 			} else {
-				fprintf(stderr, "%s: command not found\n", inputCmd);
+				if (command->isRedirectErr)
+				{
+					FILE *fPtr = openFile(command->outErrFile, command->isAppend); 
+					if (fPtr)
+					{
+						fprintf(fPtr, "%s: command not found\n", inputCmd);
+
+						fclose(fPtr);
+					}
+
+				} else {
+					fprintf(stderr, "%s: command not found\n", inputCmd);
+				}
 			}
 			free(binPathLoc);
 		}
 	return;
 }
+
 char **userInputTokenizer(char *userInput)
 {
 	enum parser_state {
@@ -445,7 +598,7 @@ char **userInputTokenizer(char *userInput)
 
 s_command *userInputParser(char **userInputTokens)
 {
-	s_command *cmd = malloc(sizeof(*cmd));
+	s_command *cmd = calloc(1, sizeof(*cmd));
 	
 	size_t capacity = 4;
 	size_t index = 0;
@@ -459,19 +612,55 @@ s_command *userInputParser(char **userInputTokens)
 	}
 
 	for (int i = 0; userInputTokens[i]; i++) {
-		if (strcmp(userInputTokens[i], ">") == 0 || strcmp(userInputTokens[i], "1>") == 0)
+		if (strcmp(userInputTokens[i], ">") == 0 || strcmp(userInputTokens[i], "1>") == 0 || strcmp(userInputTokens[i], ">>") == 0)
 		{
 			cmd->isRedirectOut = true;
+			if (strcmp(userInputTokens[i], ">>") == 0)
+			{
+				cmd->isAppend = true;
+			}
+			
 			i++;
 			if (userInputTokens[i] == NULL)
 			{
 				break;
 			} else {
-				cmd->outFile = malloc(strlen(userInputTokens[i]) + 1);
+				size_t outFileLen = strlen(userInputTokens[i]) + 1;
+				cmd->outFile = malloc(outFileLen);
+				if (cmd->outFile == NULL)
+				{
+					perror("Error Allocating Memory for cmd->outFile");
+
+					return NULL;
+				}
 
 				strcpy(cmd->outFile, userInputTokens[i]);
 			}
+			continue;
+		}  else if (strcmp(userInputTokens[i], "2>") == 0 || strcmp(userInputTokens[i], "2>>") == 0) 
+		{
+			cmd->isRedirectErr = true;
+			if (strcmp(userInputTokens[i], "2>>") == 0)
+			{
+				cmd->isAppend = true;
+			}
 
+			i++;
+			if (userInputTokens[i] == NULL)
+			{
+				break;
+			} else {
+				size_t outFileLen = strlen(userInputTokens[i]) + 1;
+				cmd->outErrFile = malloc(outFileLen);
+				if (cmd->outErrFile == NULL)
+				{
+					perror("Error Allocating Memory for cmd->outFile");
+
+					return NULL;
+				}
+
+				strcpy(cmd->outErrFile, userInputTokens[i]);
+			}
 			continue;
 		}
 
@@ -498,6 +687,7 @@ void freeCommand(s_command *cmd)
 	}
 
 	free(cmd->outFile);
+	free(cmd->outErrFile);
 	free(cmd);
 }
 
@@ -577,4 +767,59 @@ char *getUserInput()
 
 	return userInput;
 }
+
+FILE *openFile(const char *outFile, bool isAppend)
+{
+	FILE *fPtr;
+
+	if (isAppend) {
+		fPtr = fopen(outFile, "a");
+		if (fPtr == NULL)
+		{
+			perror("Failed to open append file");
+
+			return NULL;
+		}
+	} else {
+		fPtr = fopen(outFile, "w");
+		if (fPtr == NULL)
+		{
+			perror("Failed to open write file");
+
+			return NULL;
+		}
+	}
+
+	return fPtr;
+}
+
+//FILE *openFileWrite(const char *outFile)
+//{
+//	FILE *fPtr;
+//	
+//	fPtr = fopen(outFile, "w");
+//	if (fPtr == NULL)
+//	{
+//		perror("Failed to open file");
+//
+//		return NULL;
+//	}
+//
+//	return fPtr;	
+//}
+//
+//FILE *openFileAppend(const char *outFile)
+//{
+//	FILE *fPtr;
+//	
+//	fPtr = fopen(outFile, "a");
+//	if (fPtr == NULL)
+//	{
+//		perror("Failed to open file for append");
+//
+//		return NULL;
+//	}
+//
+//	return fPtr;	
+//}
 
