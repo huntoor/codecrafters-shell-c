@@ -33,8 +33,6 @@ typedef struct {
 void getCmd(char input[], char inputCmd[]);
 bool isBuiltInCmd(char inputCmd[]);
 char *getCWD();
-//FILE *openFileWrite(const char *outFile);
-//FILE *openFileAppend(const char *outFile);
 FILE *openFile(const char *outFile, bool isAppend);
 
 char **userInputTokenizer(char *userInput);
@@ -44,12 +42,6 @@ char *getUserInput();
 
 void executeCommand(char *inputCmd, s_command *command, bool *isExitShell);
 
-// char **initializeDarrString(size_t *capacity);
-// int increaseSizeofDarrString(char ***arr, size_t arrLastIndex, size_t *capacity);
-// int addStringToDarr(char ***dstArr, char **srcArr, size_t *arrLastIndex, size_t srcLen);
-
-// char *initializeDarr(size_t *capacity);
-// int increaseSizeofDarr(char **arr, size_t *capacity);
 int main(int argc, char *argv[]) {
 
 	char *userInput;
@@ -792,34 +784,4 @@ FILE *openFile(const char *outFile, bool isAppend)
 
 	return fPtr;
 }
-
-//FILE *openFileWrite(const char *outFile)
-//{
-//	FILE *fPtr;
-//	
-//	fPtr = fopen(outFile, "w");
-//	if (fPtr == NULL)
-//	{
-//		perror("Failed to open file");
-//
-//		return NULL;
-//	}
-//
-//	return fPtr;	
-//}
-//
-//FILE *openFileAppend(const char *outFile)
-//{
-//	FILE *fPtr;
-//	
-//	fPtr = fopen(outFile, "a");
-//	if (fPtr == NULL)
-//	{
-//		perror("Failed to open file for append");
-//
-//		return NULL;
-//	}
-//
-//	return fPtr;	
-//}
 
