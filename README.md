@@ -1,5 +1,27 @@
-[![progress-banner](https://backend.codecrafters.io/progress/shell/32f143ae-0229-457b-b610-f73534c5463b)](https://app.codecrafters.io/users/huntoor?r=2qF)
+# Shell using C
+I started this project to hone my C programming skills & to learn how does the shell work.
 
+**Note**: I initially started this project by following [codecrafters.io](https://codecrafters.io) challenge, After my challenge time expired,  I continued working on my own and implemeted a *test_case.sh* script to test newly added features.
+
+
+## Shell Features
+- [x] Basic builtin commands (exit, echo, type, pwd, cd)
+- [x] Locating & running executables from $PATH environment variable
+- [x] Handling Single Quote
+- [x] Handling Double Quote 
+- [x] STDOUT Redirection
+- [x] Appending STDOUT
+- [x] STDERR Redirection
+- [x] Appending STDERR 
+- [ ] Handle Error Status
+- [ ] Implement command completion
+- [ ] Implement command history
+- [ ] Handle Background Jobs
+- [ ] Implement Pipelines
+- [ ] Handling Special Characters ($, #, &, | ,...)
+
+
+# CodeCrafters
 This is a starting point for C solutions to the
 ["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview).
 
@@ -11,24 +33,3 @@ REPLs, builtin commands, and more.
 **Note**: If you're viewing this repo on GitHub, head over to
 [codecrafters.io](https://codecrafters.io) to try the challenge.
 
-# Passing the first stage
-
-The entry point for your `shell` implementation is in `src/main.c`. Study and
-uncomment the relevant code, then run the command below to execute the tests on
-our servers:
-
-```sh
-codecrafters submit
-```
-
-Time to move on to the next stage!
-
-# Stage 2 & beyond
-
-Note: This section is for stages 2 and beyond.
-
-1. Ensure you have `cmake` installed locally
-1. Run `./your_program.sh` to run your program, which is implemented in
-   `src/main.c`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
