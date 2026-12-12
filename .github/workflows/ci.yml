@@ -26,6 +26,6 @@ jobs:
       - name: Run Tests
         run: |
           chmod +x test_cases/test_script.sh
-          ./test_cases/test_script.sh ./build/shell ./test_cases/test_script.txt
+          ./test_cases/test_script.sh ./build/shell ./test_cases/test_cases.txt
         
 
