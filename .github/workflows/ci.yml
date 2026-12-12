@@ -1,0 +1,31 @@
+name: Shell CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Dependencises
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc libreadline-dev
+
+      - name: Config CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Dbug
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run Tests
+        run: |
+          chmod +x test_cases/test_script.sh
+          ./test_cases/test_script.sh ./build/shell ./test_cases/test_script.txt
+        
+
